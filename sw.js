@@ -1,10 +1,10 @@
 /* النظام المالي - service worker: يخلي التطبيق يفتح بدون إنترنت بعد أول تحميل */
-var C = 'gharbia-fin-v2-2026-12-06';
+var C = 'gharbia-fin-v3-2026-12-06';
 var SHELL = ['./', './index.html'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(C).then(function (c) {
-    return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}) }));
+    return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); }));
   }));
 });
 self.addEventListener('activate', function (e) {
@@ -14,6 +14,16 @@ self.addEventListener('activate', function (e) {
 });
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request).then(function (res) {
+      var cp = res.clone();
+      caches.open(C).then(function (c) { c.put(e.request, cp); });
+      return res;
+    }).catch(function () {
+      return caches.match(e.request).then(function (r) { return r || caches.match('./'); });
+    }));
+    return;
+  }
   e.respondWith(caches.match(e.request).then(function (r) {
     if (r) return r;
     return fetch(e.request).then(function (res) {
